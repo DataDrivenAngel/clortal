@@ -1,0 +1,15 @@
+(module
+ ;; Common integration for the subject and the movable core.
+ (func (export "step") (param $pos f64) (param $speed f64) (param $dt f64) (param $bound f64) (result f64)
+   (f64.max (f64.neg (local.get $bound)) (f64.min (local.get $bound)
+     (f64.add (local.get $pos) (f64.mul (local.get $speed) (local.get $dt))))))
+ (func (export "fall") (param $y f64) (param $v f64) (param $dt f64) (param $z f64) (param $base f64) (result f64 f64)
+   (local.set $v (f64.sub (local.get $v) (f64.mul (f64.const 17) (local.get $dt))))
+   (local.set $y (f64.add (local.get $y) (f64.mul (local.get $v) (local.get $dt))))
+   (if (result f64 f64) (i32.and (f64.ge (f64.abs (local.get $z)) (f64.const 2)) (f64.le (local.get $y) (local.get $base)))
+     (then (local.get $base) (f64.const 0)) (else (local.get $y) (local.get $v))))
+ (func (export "onPad") (param $x f64) (param $z f64) (result i32)
+   (local.set $x (f64.sub (local.get $x) (f64.const 3)))
+   (local.set $z (f64.sub (local.get $z) (f64.const 5)))
+   (f64.lt (f64.add (f64.mul (local.get $x) (local.get $x)) (f64.mul (local.get $z) (local.get $z))) (f64.const 1.65)))
+)

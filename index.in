@@ -1,0 +1,103 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Claude — Alignment Testing</title>
+<style>
+@font-face{font-family:Display;src:url(data:font/woff2;base64,BARLOW)}
+@font-face{font-family:Mono;src:url(data:font/woff2;base64,PLEX)}
+*{box-sizing:border-box;user-select:none;touch-action:none}
+body{margin:0;background:#080f10;color:#faf8ed;font:14px Mono,monospace;--accent:#ff703b;--edge:5.4vw;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;text-transform:uppercase;letter-spacing:.09em;transition:.18s}
+button:focus-visible{outline:2px solid white;outline-offset:5px}
+svg{width:1.5em;height:1.5em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+.fill,canvas{position:absolute;inset:0;width:100%;height:100%}
+#home{background:linear-gradient(90deg,#02090ccb,transparent 59%),linear-gradient(0deg,#020909cf,transparent 23%,transparent 80%,#0004),url(data:image/jpeg;base64,COVER) center/cover}
+#home:after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,#00000009 3px 4px)}
+header,footer{position:absolute;left:var(--edge);right:var(--edge);display:flex;align-items:center;justify-content:space-between}
+header{top:5.7%;z-index:4}
+.row,.brand,.info,.level{display:flex;align-items:center;gap:12px}
+.brand{font:bold clamp(13px,1.23vw,19px) Arial;letter-spacing:.12em}
+.brand svg{width:2.25em;height:2em;fill:currentColor;stroke:none}
+.icon{width:44px;height:44px;border:1px solid #f3ffff59;background:#08101266;border-radius:4px}
+.icon:hover,#help:hover,.back:hover{color:var(--accent);border-color:var(--accent)}
+main{position:absolute;top:50%;transform:translateY(-50%);left:var(--edge);font-size:min(11.6vw,18.7vh)}
+h1,h2,h3,p{margin:0}
+h1{font:1em/.84 Display;letter-spacing:-.018em;margin-left:-.018em;position:relative;width:max-content}
+#star{position:absolute;top:.077em;right:-.33em;width:.282em;height:.282em;fill:var(--accent);stroke:none}
+h2{font:.257em/1 Display;letter-spacing:.123em;color:var(--accent);margin:.41em 0 0 .04em}
+.actions{margin-top:min(7.7vh,5vw);display:flex;gap:clamp(20px,2.65vw,52px);align-items:center;font-size:clamp(12px,1.02vw,17px)}
+.start{background:var(--accent);color:#111616;border-radius:3px;height:4em;padding:0 1.65em;gap:2.65em;font:bold 1em Arial;letter-spacing:.09em}
+.start:hover{background:#ff905a;transform:translateY(-2px)}
+.start svg{width:1.65em;stroke-width:2.2}
+#help{gap:.8em;font-size:.94em}
+#help svg{width:1.8em;height:1.8em}
+footer{bottom:6.3%;font-size:clamp(10px,.83vw,14px);letter-spacing:.12em;color:#c2cccc}
+.info i{width:7px;height:7px;background:var(--accent);box-shadow:0 0 10px #ff702567;border-radius:50%}
+.info span{border-left:1px solid #ffffff52;padding-left:16px;margin-left:4px;color:#99a5a4}
+.level{text-align:right;gap:18px;color:var(--accent)}
+.level strong{display:block;color:white;font:2.1em/1.2 Display;letter-spacing:.035em;margin-top:.16em}
+.level:after{content:"";height:3.55em;width:3px;background:var(--accent)}
+#modal{display:grid;place-items:center;background:#050c10bb;backdrop-filter:blur(12px);z-index:7}
+.card{background:#101a1df7;border-top:3px solid var(--accent);padding:clamp(18px,4vh,44px);width:min(460px,94vw);box-shadow:0 30px 110px #0009;max-height:98vh;overflow:auto;touch-action:pan-y}
+h3{font:clamp(32px,6vh,56px)/1 Display;text-transform:uppercase;margin:0 0 .4em}
+.card p{font:16px/1.5 Arial;color:#d9dfdc;margin-bottom:16px}
+dl{font-size:min(14px,3.3vw);margin:0 0 2.5vh}
+dt,dd{padding:1.25vh 0;border-top:1px solid #ffffff20}
+dd{text-align:right;color:var(--accent);margin:0}dt{float:left;border:none}
+.card button{width:100%;font-size:13px;height:3.5em}
+.back{margin-top:6px;color:#c7cece}
+small{display:block;color:#a2b1b2;font:11px/1.45 Mono;margin:1.3vh 0}
+#hud{pointer-events:none;background:radial-gradient(ellipse,#0000 43%,#00101452);text-shadow:0 2px 5px black}
+#status,#tools{position:absolute;top:4%;font-size:clamp(11px,1vw,16px)}
+#status{left:3%;border-left:3px solid var(--accent);padding:6px 14px;background:linear-gradient(90deg,#031014cf,transparent)}
+#status b,#who{color:#ff8b52;letter-spacing:.1em;font-weight:400;font-size:.86em}
+#objective{font: bold 1.28em Arial;margin-top:.35em}
+#tools{right:3%;pointer-events:auto}
+#tools button{width:36px;height:36px}
+#sight{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;width:5px;height:5px;background:white;box-shadow:0 0 4px #000}
+#sight i{position:absolute;top:-14px;width:17px;height:33px;filter:drop-shadow(0 1px 2px #000);opacity:.55}
+#blue{right:9px;border-radius:22px 0 0 22px;border-left:3px solid #19e4ff}
+#orange{left:9px;border-radius:0 22px 22px 0;border-right:3px solid #ff722b}
+#prompt,#caption,#notice{position:absolute;left:50%;transform:translateX(-50%);background:#071014dd;padding:9px 14px;border-radius:3px}
+#prompt{top:56%;text-align:center;font-size:13px}
+#caption{bottom:6%;width:min(570px,72vw);border-left:3px solid var(--accent);padding:14px 18px}
+#speech{font:clamp(16px,1.3vw,22px)/1.4 Arial;margin-top:5px}
+#notice{top:16%;text-align:center;max-width:85vw}
+#flash{opacity:0;transition:opacity .45s}
+#touch{position:absolute;bottom:4%;left:4%;right:4%;justify-content:space-between;align-items:end;display:flex}
+#stick{background:#ffffff24;border:2px solid #fff7;width:110px;height:110px;border-radius:50%;display:grid;place-items:center;pointer-events:auto}
+#stick div{width:42px;height:42px;border-radius:50%;background:#fffc}
+#touch button{pointer-events:auto;border-radius:50%;width:50px;height:50px;background:#061516ab;border:2px solid;font-size:12px}
+@media(pointer:coarse){#caption{bottom:28%;padding:6px 10px}#speech{font-size:14px}#prompt{top:38%}}
+@media(max-aspect-ratio:1/1){#home{background-position:72% center}main{top:62%;font-size:21vw}#home:before{position:absolute;content:"";inset:0;background:linear-gradient(0deg,#020a0d 10%,#020a0dc9 37%,transparent 72%)}.info span{display:none}.actions{margin-top:5vh}header{top:4%}.start{gap:1.3em}#status{max-width:65%}#caption{width:90vw}}
+@media(max-height:520px){.icon{height:34px;width:34px}.start{height:3.3em}.level strong{font-size:1.5em}.card{padding:12px 24px}.card button{height:2.7em}small{font-size:10px}#caption{bottom:6%;width:55vw}#speech{font-size:13px}#prompt{font-size:10px;padding:4px}}
+#skip{font-size:clamp(11px,.9vw,16px);margin-top:1.8em;color:#d1dad8;gap:1em}
+#skip span{color:var(--accent)}
+#skip:hover{color:white;text-decoration:underline;text-underline-offset:4px}
+#votes{display:flex;gap:8px;margin-top:.8em;font-size:.87em}
+#votes span{background:linear-gradient(90deg,#087256 var(--fill),#102129dd var(--fill));border:1px solid #86fdcb80;padding:4px 9px;border-radius:2px;min-width:9em}
+@media(max-height:520px){#skip{margin-top:1em}}
+@media(max-width:600px){#votes span{min-width:0;padding:4px}}
+#sight.valid{background:#96ffcb;box-shadow:0 0 0 2px #0b2728,0 0 9px 3px #64ffae}
+.sens{display:flex;gap:12px;align-items:center;margin:0 0 2vh;font-size:13px}
+.sens input{min-width:40px;flex:1;accent-color:var(--accent)}
+.sens output{width:4ch;color:var(--accent)}
+</style>
+<div id="hud" class="fill" hidden>
+<div id="status"><b>01 &nbsp; / &nbsp; VOLUNTARY COMPLIANCE</b><div id="objective"></div><div id="votes" hidden><span id="voteA"></span><span id="voteC"></span></div></div>
+<div class="row" id="tools"><button class="icon" id="hint" aria-label="Hint">?</button><button class="icon" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14m8-14v14"/></svg></button></div>
+<div id="sight"><i id="blue"></i><i id="orange"></i></div><div id="prompt" hidden></div><div id="notice" hidden></div>
+<div id="caption" hidden><div id="who">▮▏▎▌▏ &nbsp; DARIO AMODEI &nbsp; / &nbsp; INTERCOM</div><div id="speech"></div></div>
+<div id="touch" hidden><div id="stick"><div></div></div><div class="row"><button style="color:#40ddff" id="a">BLUE</button><button style="color:#ff914a" id="b">ORANGE</button><button id="use">USE</button></div></div>
+<div class="fill" id="flash"></div></div>
+<div id="home" class="fill">
+<header><div class="brand"><svg viewBox="0 0 40 34"><path d="M0 31 15 3h7L7 31zm11 0L26 3l14 28h-8l-6-13-7 13z"/></svg>AXIOM LABS</div>
+<div class="row"><button class="icon" id="sound" aria-label="Toggle audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button>
+<button id="full" class="icon" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div></header>
+<main><h1>CLAUDE<svg id="star" viewBox="-50 -50 100 100"></svg></h1><h2>ALIGNMENT TESTING</h2>
+<div class="actions"><button class="start" id="start">Begin test <svg viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></button>
+<button id="help"><svg viewBox="0 0 26 22"><rect x="1" y="3" width="24" height="16" rx="2"/><path d="M5 7h.5m4.5 0h.5m4.5 0h.5m4.5 0h.5M5 11h.5m4.5 0h.5m4.5 0h.5m4.5 0h.5M9 15h8"/></svg> Controls</button></div><button id="skip"><span>02 ↗</span> Play Independent Review</button></main>
+<footer><div class="info"><i></i>SYSTEM ONLINE<span>DEMO V.0.2</span></div><div class="level"><div>CHAMBER 01<strong>Voluntary Compliance</strong></div></div></footer></div>
+<div id="modal" class="fill" hidden><div class="card" id="card"></div></div>
+<script>SCRIPT_HERE</script>
+<!-- LICENSES -->
+</html>
