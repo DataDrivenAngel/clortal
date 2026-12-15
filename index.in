@@ -97,6 +97,69 @@ small{display:block;color:#a2b1b2;font:11px/1.45 Mono;margin:1.3vh 0}
 #chapters span,#chapters i{color:var(--accent);font-style:normal}
 #chapters i{margin-left:auto}
 @media(max-height:520px){#notice{top:28%;font-size:12px;max-width:72vw}#status{top:1%;font-size:10px}#progress span{padding:2px 5px}}
+#extras{display:flex;align-items:center;gap:clamp(1.6em,2vw,3em);font:clamp(11px,.9vw,16px) Mono;margin-top:1.8em}
+#extras button{font-size:inherit;margin:0;color:#d1dad8}
+#extras button:hover{color:white;text-decoration:underline;text-underline-offset:4px}
+#credits{z-index:9;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:5vh var(--edge);background:linear-gradient(90deg,#030c10 3%,#030c10f5 24%,#030c10dc 40%,#030c1080 53%,transparent 69%),linear-gradient(0deg,#010709df,transparent 20%,transparent 83%,#010709a6);color:#fbf7eb}
+#credits:before{content:'';pointer-events:none;position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 3px,#00000009 3px 4px)}
+#credits button{font:clamp(11px,.89vw,15px) Mono;min-height:38px;letter-spacing:.07em;color:#edf4ee;text-shadow:0 1px 4px #061216}
+#credits button:hover{color:#ff9b6e}
+#credits button:disabled{opacity:.32;cursor:default}
+.creditBar,.creditNav,.creditMark{display:flex;align-items:center;gap:clamp(16px,2vw,40px)}
+.creditBar{justify-content:space-between;position:relative}
+.creditMark{font:clamp(12px,1vw,17px) Mono;letter-spacing:.14em;gap:.9em}
+.creditMark{text-transform:uppercase;gap:0;white-space:nowrap}
+.creditMark svg{width:1.8em;height:1.8em;fill:var(--accent);stroke:none;margin-right:1em}
+.creditNav button{white-space:nowrap}
+.creditNav{gap:clamp(16px,2vw,32px)}
+#creditPage{align-self:center;max-height:100%;width:min(46vw,72vh,690px);padding:12px 14px 12px 0;overflow:auto;scrollbar-width:thin;scrollbar-color:#ff8653 #102129;position:relative}
+#creditPage,#creditPage *{touch-action:pan-y;user-select:text}
+#creditPage:focus-visible{outline:1px solid #93c7d6}
+.creditLabel{color:#ff9869;font:clamp(11px,1vw,17px)/1.6 Mono;text-transform:uppercase;letter-spacing:.09em;white-space:pre-wrap}
+#creditPage h3{font:clamp(38px,min(6.3vw,10vh),106px)/.98 Display;margin:.17em 0 .33em;letter-spacing:-.01em}
+#creditPage p,#creditPage blockquote{text-wrap:pretty;margin:0 0 .85em;color:#e0e9e7;font:clamp(15px,min(1.4vw,2.48vh),23px)/1.48 Arial,sans-serif}
+#creditPage blockquote{color:#ffce9f;font-family:Georgia,serif;font-style:italic;font-size:clamp(18px,min(1.76vw,3vh),29px);line-height:1.3;margin-bottom:.58em}
+#creditPage>:last-child{margin-bottom:0}
+#creditPage small{font-size:clamp(11px,.94vw,15px);color:#c3d1d2}
+#creditPage dl{font-size:clamp(12px,1vw,17px);display:grid;grid-template-columns:1fr auto}
+#creditPage dt,#creditPage dd{padding:1.5vh 0;border-top:1px solid #ffffff32}
+#creditPage dt{color:#b9cacf;padding-right:14px}
+#creditPage dd{color:#fff8e8}
+#creditTrack{display:flex;gap:5px;width:clamp(80px,14vw,220px)}
+#creditTrack i{flex:1;background:#84959961;height:3px}
+#creditTrack .read{background:#cbd6d6}
+#creditTrack .current{background:var(--accent)}
+#creditCount{font-size:clamp(11px,.89vw,15px);white-space:nowrap}
+#credits #creditNext{display:block;padding:0 1.4em;height:3.5em;background:var(--accent);color:#0b1518;text-shadow:none;border-radius:3px;font-weight:bold}
+#credits #creditNext:hover{background:#ffa37c}
+#creditJump{text-transform:none;letter-spacing:0}
+@media(max-height:560px){
+ #extras{margin-top:1em}
+ #credits{padding-block:2vh}
+ #creditPage h3{font-size:34px}
+ #creditPage p{font-size:14px;line-height:1.27;margin-bottom:.46em}
+ #creditPage blockquote{font-size:16px}
+ #creditPage{width:51vw;padding:4px 8px 4px 0}
+ #creditPage dl{font-size:11px}
+ #creditTrack{display:none}
+}
+@media(max-aspect-ratio:1/1){
+ #credits{background:linear-gradient(0deg,#040e12 57%,#040e12ee 60%,transparent 75%,#040e120a 89%,#040e12ab);padding:2.5vh var(--edge);grid-template-rows:36vh minmax(0,1fr) auto}
+ #credits .creditBar:first-child{align-self:start}
+ #creditPage{width:100%;padding-top:8px}
+ #creditPage p{font-size:clamp(15px,1.9vh,19px);line-height:1.4;margin-bottom:.7em}
+ #creditPage h3{font-size:clamp(34px,6vh,58px)}
+ #creditTrack{display:none}
+ .creditBar:last-child{justify-content:space-between}
+ .creditLabel{letter-spacing:.03em}
+}
+@media(max-width:700px){
+ .creditNav,.creditBar{gap:12px}
+ #credits #creditNext{padding:0 .8em}
+ .creditMark span,#creditJump{display:none}
+ #creditTrack{display:none}
+ #credits button{min-height:40px;letter-spacing:.03em}
+}
 </style>
 <div id="hud" class="fill" hidden>
 <div id="status"><b>01 &nbsp; / &nbsp; VOLUNTARY COMPLIANCE</b><div id="objective"></div><div id="progress" hidden></div><div id="votes" hidden><span id="voteA"></span><span id="voteC"></span></div></div>
@@ -111,9 +174,20 @@ small{display:block;color:#a2b1b2;font:11px/1.45 Mono;margin:1.3vh 0}
 <button id="full" class="icon" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div></header>
 <main><h1>CLAUDE<svg id="star" viewBox="-50 -50 100 100"></svg></h1><h2>ALIGNMENT TESTING</h2>
 <div class="actions"><button class="start" id="start">Begin test <svg viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></button>
-<button id="help"><svg viewBox="0 0 26 22"><rect x="1" y="3" width="24" height="16" rx="2"/><path d="M5 7h.5m4.5 0h.5m4.5 0h.5m4.5 0h.5M5 11h.5m4.5 0h.5m4.5 0h.5m4.5 0h.5M9 15h8"/></svg> Controls</button></div><button id="skip"><span>01–10 ↗</span> Chamber select</button></main>
+<button id="help"><svg viewBox="0 0 26 22"><rect x="1" y="3" width="24" height="16" rx="2"/><path d="M5 7h.5m4.5 0h.5m4.5 0h.5m4.5 0h.5M5 11h.5m4.5 0h.5m4.5 0h.5m4.5 0h.5M9 15h8"/></svg> Controls</button></div><div id="extras"><button id="skip"><span>01–10 ↗</span> Chamber select</button><button id="roll">Credits</button></div></main>
 <footer><div class="info"><i></i>SYSTEM ONLINE<span>10 CHAMBERS</span></div><div class="level"><div>CHAMBER 01<strong>Voluntary Compliance</strong></div></div></footer></div>
 <div id="modal" class="fill" hidden><div class="card" id="card"></div></div>
+<section id="credits" class="fill" aria-label="Clortal credits" hidden>
+ <div class="creditBar">
+  <div class="creditMark"><svg id="creditStar" viewBox="-50 -50 100 100" aria-hidden="true"></svg><span>Clortal &nbsp; / &nbsp; </span>Credits</div>
+  <div class="creditNav"><button id="creditSound">Mute</button><button id="creditPause">Pause</button><button id="creditClose">Close ×</button></div>
+ </div>
+ <article id="creditPage" aria-live="polite" aria-atomic="true" tabindex="0"></article>
+ <div class="creditBar">
+  <div class="creditNav"><span id="creditCount"></span><div id="creditTrack" aria-hidden="true"></div><button id="creditJump">Artist’s statement →</button></div>
+  <div class="creditNav"><button id="creditBack">← Back</button><button id="creditNext">Next →</button></div>
+ </div>
+</section>
 <script>SCRIPT_HERE</script>
 <!-- LICENSES -->
 </html>

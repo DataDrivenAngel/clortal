@@ -75,7 +75,10 @@ window.voiceTest=async()=>{
  play()
  await wait(100)
  check(ac.state==='running'&&speaking===first&&mix.gain.value===1,'resume')
- await wait(1000*Math.max(first.end-ac.currentTime+.12,0))
+ // Chromium's audio clock can lag wall time while compiling WebGL shaders.
+ const deadline=performance.now()+15000
+ while(ac.currentTime<first.end&&performance.now()<deadline)await wait(40)
+ check(ac.currentTime>=first.end,'intro audio clock stalled')
  update()
  check(speaking?.id==='instructions','caption queue')
  play(true)

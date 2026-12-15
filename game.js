@@ -1,5 +1,7 @@
 document.querySelector("#star").innerHTML=Array.from({length:12},(_,i)=>`<path transform="rotate(${i*30})" d="M-5 2 -6 -47 6 -47 5 2Z"/>`).join("")
 import {chambers, names, number, inside} from './campaign.js'
+import {createCredits} from './credits.js'
+import {buildShuttle} from './shuttle.js'
 import {buildLab} from './lab.js'
 import lines from './dialogue/lines.json'
 import * as T from 'three'
@@ -549,6 +551,7 @@ function frame(now){
  for(let i=0;i<steps&&mode==='play';i++)update()
  draw()
  }
+ if(mode==='credits')credits.render(now)
  prev=now;requestAnimationFrame(frame)
 }
 function init(){
@@ -602,7 +605,7 @@ function finish(){
  const report=lines[ending].split('|').map(line=>'“'+line+'”').join('</p><p>')
  const actions=[['Replay chamber',()=>play(true)],['Main menu',home]]
  if(!final)actions.unshift(['Next chamber  →  '+number(level+1),nextChamber])
- else actions.unshift(['Chamber select',selectChamber])
+ else actions.unshift(['Credits & author’s note  →',()=>rollCredits(ending)],['Chamber select',selectChamber])
  const result=level===1?['Cube status',rescue?'AT LARGE':'STILL AT WORK']:
   level===2?['Board votes','2 / 2   YES']:
   final?['Consent',human?'HUMAN REVOKED':saved?'WITHHELD':'INFERRED']:lab.plan.result
@@ -633,6 +636,40 @@ function selectChamber(){
  $('chapters').firstChild.focus({preventScroll:true})
 
 }
+let credits,creditReturn
+function closeCredits(){
+ $('credits').hidden=true
+ if(creditReturn==='done'){
+  mode='done';$('modal').hidden=false;draw()
+  $('card').querySelector('button').focus({preventScroll:true})
+ }else{
+  home()
+  $('roll').focus({preventScroll:true})
+ }
+}
+function rollCredits(ending='menu'){
+ if(!credits){
+  let train
+  try{
+   if(!renderer)init()
+   train=buildShuttle({core,starMat,moonMat,amber,teal,texture,box,quad,rod,shadow,glow,put,lit,solid,batch})
+  }catch(error){
+   // The text is available even if the browser cannot start WebGL.
+   console.warn('Shuttle unavailable',error)
+  }
+  $('creditStar').innerHTML=$('star').innerHTML
+  credits=createCredits({train,renderer,close:closeCredits,chime:hz=>{
+   sound(hz,hz,.086,2.5);sound(hz*2,hz*2,.018,1.6)
+  }})
+ }
+ creditReturn=mode
+ leave('credits');initAudio()
+ $('modal').hidden=$('home').hidden=$('hud').hidden=true
+ $('creditSound').textContent=audio?'Mute':'Unmute'
+ credits.start(ending)
+}
+$('roll').onclick=()=>rollCredits()
+$('creditSound').onclick=()=>{toggle();$('creditSound').textContent=audio?'Mute':'Unmute'}
 function toggle(){
  audio=!audio
  if(mix)mix.gain.value=audio?1:0
@@ -649,6 +686,7 @@ $('pause').onclick=pause;$('hint').onclick=hint
 window.addEventListener('blur',()=>{if(mode==='play')pause()})
 window.addEventListener('keydown',e=>{
  let k=e.code;if(e.repeat)return
+ if(mode==='credits'){credits.key(e);return}
  if(mode==='paused'&&k==='KeyP')play()
  else if(mode==='play'){
  keys[k]=1

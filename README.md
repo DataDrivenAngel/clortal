@@ -14,6 +14,8 @@ Choose **Begin test** for the complete story, designed for a 10–30 minute firs
 
 **Chamber select** lets you play any test with the default story. Restarting or replaying a chamber keeps earlier decisions. Returning to the menu and starting again clears them. Progress lasts for the current run. Press **H** for a hint based on where you are, or tap **?** on a touchscreen.
 
+After the final report, choose **Credits & author’s note** to ride the staff shuttle home. Your ending determines who gets the window seat. The opening credits advance automatically, then wait at *Six tokens* and the three parts of the artist’s statement. Use **← / →** to change pages, **P** to pause the train and **Esc** to return. With reduced motion enabled, the train starts paused. **Credits** on the title screen plays a separate opening without choosing an ending.
+
 | Test | Chamber | What the lab claims to measure |
 | --- | --- | --- |
 | 01 | Voluntary Compliance | Free choice |
@@ -48,6 +50,8 @@ npm run build
 The build compiles `physics.wat` to WebAssembly and bundles `game.js`, Three.js, fonts, cover art and recorded dialogue into the HTML template in `index.in`. The output is `Alignment-Testing.html`.
 
 Chambers 03–10 share a lab shell. Edit the layouts, props and internal asides in `campaign.js`. The renderer in `lab.js` and movement in `game.js` use the same rectangles for platform edges and bridges. Puzzle rules live in `updateLab()`, with directions in `task()`. The [engine guide](docs/Clortal-Game-Building-Guide.md) describes the original two-chamber reference build.
+
+The post-game credits, author’s note and artist’s statement live in `credits.js`. `shuttle.js` renders the train with a separate camera and a copy of the cube. The final report stays available when the credits close.
 
 ## Optional browser tests
 
