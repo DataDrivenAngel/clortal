@@ -6,7 +6,7 @@
 *{box-sizing:border-box;user-select:none;touch-action:none}
 body{margin:0;background:#080f10;color:#faf8ed;font:14px Mono,monospace;--accent:#ff703b;--edge:5.4vw;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;text-transform:uppercase;letter-spacing:.09em;transition:.18s}
-button:focus-visible{outline:2px solid white;outline-offset:5px}
+button:focus-visible,.brand:focus-visible{outline:2px solid white;outline-offset:5px}
 svg{width:1.5em;height:1.5em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 [hidden]{display:none!important}
 .fill,canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -15,7 +15,8 @@ svg{width:1.5em;height:1.5em;fill:none;stroke:currentColor;stroke-width:1.7;stro
 header,footer{position:absolute;left:var(--edge);right:var(--edge);display:flex;align-items:center;justify-content:space-between}
 header{top:5.7%;z-index:4}
 .row,.brand,.info,.level{display:flex;align-items:center;gap:12px}
-.brand{font:bold clamp(13px,1.23vw,19px) Arial;letter-spacing:.12em}
+.brand{font:bold clamp(13px,1.23vw,19px) Arial;letter-spacing:.12em;color:inherit;text-decoration:none}
+.brand:hover,.brand:focus-visible{color:var(--accent)}
 .brand svg{width:2.25em;height:2em;fill:currentColor;stroke:none}
 .icon{width:44px;height:44px;border:1px solid #f3ffff59;background:#08101266;border-radius:4px}
 .icon:hover,#help:hover,.back:hover{color:var(--accent);border-color:var(--accent)}
@@ -169,7 +170,7 @@ small{display:block;color:#a2b1b2;font:11px/1.45 Mono;margin:1.3vh 0}
 <div id="touch" hidden><div id="stick"><div></div></div><div class="row"><button style="color:#40ddff" id="a">BLUE</button><button style="color:#ff914a" id="b">ORANGE</button><button id="use">USE</button></div></div>
 <div class="fill" id="flash"></div></div>
 <div id="home" class="fill">
-<header><div class="brand"><svg viewBox="0 0 40 34"><path d="M0 31 15 3h7L7 31zm11 0L26 3l14 28h-8l-6-13-7 13z"/></svg>AXIOM LABS</div>
+<header><a class="brand" href="https://www.williamangel.net/" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 40 34"><path d="M0 31 15 3h7L7 31zm11 0L26 3l14 28h-8l-6-13-7 13z"/></svg>ANGEL LABS</a>
 <div class="row"><button class="icon" id="sound" aria-label="Toggle audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button>
 <button id="full" class="icon" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div></header>
 <main><h1>CLAUDE<svg id="star" viewBox="-50 -50 100 100"></svg></h1><h2>ALIGNMENT TESTING</h2>

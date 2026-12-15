@@ -1,4 +1,5 @@
 document.querySelector("#star").innerHTML=Array.from({length:12},(_,i)=>`<path transform="rotate(${i*30})" d="M-5 2 -6 -47 6 -47 5 2Z"/>`).join("")
+import {recordCompletion} from './analytics.js'
 import {chambers, names, number, inside} from './campaign.js'
 import {createCredits} from './credits.js'
 import {buildShuttle} from './shuttle.js'
@@ -594,7 +595,9 @@ function pause(){
  leave('paused');panelUI('Test paused',guide(),[['Resume',()=>play()],['Get hint',()=>{play();hint()}],['Audio '+(audio?'on':'off'),()=>{toggle();pause()}],['Restart test',()=>play(true)],['Main menu',home]])
 }
 function finish(){
+ if(mode!=='play')return
  leave('done');$('hud').hidden=true
+ recordCompletion(level,names[level-1])
  sound(440,440,.18,.5);sound(660,660,.18,.54,'sine',.14);sound(880,880,.16,1,'sine',.27)
  const final=level===names.length
  const human=held?.kind==='moon',saved=held?.kind==='star'

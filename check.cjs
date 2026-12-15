@@ -8,10 +8,25 @@ p.on('console',m=>{
  else console.log(m.text().slice(0,500))
 })
 p.on('pageerror',e=>errors.push(e.message))
-await p.setContent(require('fs').readFileSync('qa.html','utf8'))
+// Exercise production tracking without sending any test traffic to Google.
+const gameURL='https://datadrivenangel.github.io/clortal/Alignment-Testing.html'
+const measurementId='G-SPPPPB9KSW'
+let tagLoads=0
+await p.route('**/*',route=>{
+ const url=route.request().url()
+ if(url===gameURL)return route.fulfill({path:'qa.html',contentType:'text/html'})
+ if(url==='https://www.googletagmanager.com/gtag/js?id='+measurementId){
+  tagLoads++
+  return route.fulfill({contentType:'application/javascript',body:''})
+ }
+ return route.abort()
+})
+await p.goto(gameURL)
 await p.evaluate(async()=>{await document.fonts.ready;window.requestAnimationFrame=()=>{};document.getElementById('start').click()})
 const assert=require('node:assert/strict')
 console.log(await p.evaluate(()=>voiceTest()))
+assert.equal(tagLoads,0)
+assert.equal(await p.evaluate(()=>window.dataLayer),undefined)
 const mouse=async(x,y)=>p.evaluate(([movementX,movementY])=>{
  document.querySelector('canvas').dispatchEvent(new MouseEvent('mousemove',{bubbles:true,movementX,movementY}))
  return mouseTest()
@@ -68,6 +83,18 @@ for(const ending of ['humanEnd','deployEnd']){
 await p.locator('#card').getByText('Chamber select',{exact:true}).click()
 await p.locator('#chapters button').first().click()
 assert.equal((await p.evaluate(()=>window.runStage(0)))[0],'play')
+const {names}=await import('./campaign.js')
+const calls=await p.evaluate(()=>window.dataLayer.map(args=>Array.from(args)))
+assert.equal(tagLoads,1)
+assert.equal(calls[0][0],'js')
+assert.equal(calls[1][0],'config')
+assert.equal(calls[1][1],measurementId)
+assert.equal(calls[1][2].send_page_view,false)
+const campaign=names.map((level_name,index)=>['event','level_end',{
+ send_to:measurementId,level:index+1,level_name,success:true
+}])
+assert.deepEqual(calls.slice(2),[...campaign,...campaign,campaign[9],campaign[9]])
+console.log('GA4 queued one level_end per completion across both runs and two replays.')
 assert.deepEqual(errors,[])
 console.log('Both campaigns, all four endings, credits, replay and return to 01 passed.')
 }finally{await b.close()}})()

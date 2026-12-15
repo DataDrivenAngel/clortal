@@ -38,6 +38,12 @@ After the final report, choose **Credits & author’s note** to ride the staff s
 | Hint | H |
 | Pause and adjust sensitivity | Esc or P |
 
+## Level completion analytics
+
+The official [hosted game](https://datadrivenangel.github.io/clortal/Alignment-Testing.html) loads Google Analytics 4 on the first completed chamber. The game sends one `level_end` event per exit, including completed replays and direct chamber starts. Break down the event by `level_name` to compare chambers. The event also carries the numeric `level` (1–10) and `success` set to true. Opening a door, restarting, and returning from credits do not count as completions.
+
+The Google tag uses measurement ID `G-SPPPPB9KSW` for web stream `4444364898`. The host and path in `analytics.js` keep the tag off downloaded files, previews and self-hosted copies. The game remains playable if the tag is blocked.
+
 ## Build
 
 Use Node.js 22 or later with npm. Run from the repository root.
