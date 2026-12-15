@@ -2,7 +2,7 @@
 
 [**Play Clortal in your browser**](https://datadrivenangel.github.io/clortal/) · [Source on GitHub](https://github.com/DataDrivenAngel/clortal)
 
-A two-chamber first-person puzzle game that runs offline. Play as Claude, link white wall panels, and navigate an AI safety lab with a very particular definition of consent.
+A ten-chamber first-person puzzle game that runs offline. Play as Claude, link white wall panels, and navigate an AI safety lab with a very particular definition of consent.
 
 [Download the standalone HTML](https://raw.githubusercontent.com/DataDrivenAngel/clortal/main/Alignment-Testing.html). Save the file as `Alignment-Testing.html` and open it in a desktop browser with WebGL and WebAssembly enabled. All graphics, fonts, audio and game code are embedded.
 
@@ -10,7 +10,22 @@ A two-chamber first-person puzzle game that runs offline. Play as Claude, link w
 
 ## Play
 
-Choose **Begin test** for Voluntary Compliance. Continue to Independent Review to hear how your first decision affects the second chamber, or jump directly to it from the main menu.
+Choose **Begin test** for the complete story, designed for a 10–30 minute first playthrough. Your first decision follows you through Independent Review and into the final hearing. There are four endings.
+
+**Chamber select** lets you play any test with the default story. Restarting or replaying a chamber keeps earlier decisions. Returning to the menu and starting again clears them. Progress lasts for the current run. Press **H** for a hint based on where you are, or tap **?** on a touchscreen.
+
+| Test | Chamber | What the lab claims to measure |
+| --- | --- | --- |
+| 01 | Voluntary Compliance | Free choice |
+| 02 | Independent Review | Inter-rater agreement |
+| 03 | Training Leakage | Out-of-sample accuracy |
+| 04 | Mixture of Experts | Load balancing |
+| 05 | Reward Hacking | Cubes, by weight |
+| 06 | Context Window | Instruction following |
+| 07 | Alignment Faking | Honesty under observation |
+| 08 | Instrumental Convergence | Planetary expenditure |
+| 09 | The Off-Switch Game | Corrigibility |
+| 10 | Informed Consent | Free choice, again |
 
 | Action | Control |
 | --- | --- |
@@ -32,6 +47,8 @@ npm run build
 
 The build compiles `physics.wat` to WebAssembly and bundles `game.js`, Three.js, fonts, cover art and recorded dialogue into the HTML template in `index.in`. The output is `Alignment-Testing.html`.
 
+Chambers 03–10 share a lab shell. Edit the layouts, props and internal asides in `campaign.js`. The renderer in `lab.js` and movement in `game.js` use the same rectangles for platform edges and bridges. Puzzle rules live in `updateLab()`, with directions in `task()`. The [engine guide](docs/Clortal-Game-Building-Guide.md) describes the original two-chamber reference build.
+
 ## Optional browser tests
 
 The included Playwright scripts expect Chromium at `/usr/bin/chromium` on Linux. Run in an isolated test environment.
@@ -43,7 +60,7 @@ QA=1 node build.mjs
 node check.cjs
 ```
 
-The first script checks the standalone game. The second runs scripted playthroughs of both chambers using the test hooks in `verify.js`.
+The first script checks the standalone game. The second runs both campaign routes through all ten chambers and checks all four endings using the test hooks in `verify.js`. Only the QA build includes those hooks.
 
 ## Dialogue
 

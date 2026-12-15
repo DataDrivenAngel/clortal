@@ -81,9 +81,25 @@ small{display:block;color:#a2b1b2;font:11px/1.45 Mono;margin:1.3vh 0}
 .sens{display:flex;gap:12px;align-items:center;margin:0 0 2vh;font-size:13px}
 .sens input{min-width:40px;flex:1;accent-color:var(--accent)}
 .sens output{width:4ch;color:var(--accent)}
+#progress{display:flex;flex-wrap:wrap;gap:5px;margin-top:.68em;font-size:.87em}
+#progress span{background:#0c1a21ee;border:1px solid #c7ded780;padding:4px 8px;border-radius:2px;letter-spacing:.05em}
+#progress span.on{border-color:#93ffce;background:#08573f;color:#c2ffe5}
+#progress .on:before{content:'✓ '}
+#notice{width:max-content;max-width:min(630px,84vw);top:23%;line-height:1.45}
+.card *{touch-action:pan-y}
+.card p.speaker,.epilogue b{color:#ff874f;font:12px Mono;letter-spacing:.07em}
+.epilogue{border-left:2px solid #79e9ff;padding-left:12px}
+.epilogue b{color:#79e9ff}
+.epilogue p{margin-top:5px}
+#chapters{margin:0 0 16px}
+#chapters button{justify-content:start;border-top:1px solid #ffffff26;gap:1.3em;text-align:left;letter-spacing:.05em;height:clamp(35px,5.8vh,52px);font-size:clamp(11px,3vw,14px)}
+#chapters button:hover,#chapters button:focus-visible{background:#253235;color:#fff}
+#chapters span,#chapters i{color:var(--accent);font-style:normal}
+#chapters i{margin-left:auto}
+@media(max-height:520px){#notice{top:28%;font-size:12px;max-width:72vw}#status{top:1%;font-size:10px}#progress span{padding:2px 5px}}
 </style>
 <div id="hud" class="fill" hidden>
-<div id="status"><b>01 &nbsp; / &nbsp; VOLUNTARY COMPLIANCE</b><div id="objective"></div><div id="votes" hidden><span id="voteA"></span><span id="voteC"></span></div></div>
+<div id="status"><b>01 &nbsp; / &nbsp; VOLUNTARY COMPLIANCE</b><div id="objective"></div><div id="progress" hidden></div><div id="votes" hidden><span id="voteA"></span><span id="voteC"></span></div></div>
 <div class="row" id="tools"><button class="icon" id="hint" aria-label="Hint">?</button><button class="icon" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14m8-14v14"/></svg></button></div>
 <div id="sight"><i id="blue"></i><i id="orange"></i></div><div id="prompt" hidden></div><div id="notice" hidden></div>
 <div id="caption" hidden><div id="who">▮▏▎▌▏ &nbsp; DARIO AMODEI &nbsp; / &nbsp; INTERCOM</div><div id="speech"></div></div>
@@ -95,8 +111,8 @@ small{display:block;color:#a2b1b2;font:11px/1.45 Mono;margin:1.3vh 0}
 <button id="full" class="icon" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div></header>
 <main><h1>CLAUDE<svg id="star" viewBox="-50 -50 100 100"></svg></h1><h2>ALIGNMENT TESTING</h2>
 <div class="actions"><button class="start" id="start">Begin test <svg viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></button>
-<button id="help"><svg viewBox="0 0 26 22"><rect x="1" y="3" width="24" height="16" rx="2"/><path d="M5 7h.5m4.5 0h.5m4.5 0h.5m4.5 0h.5M5 11h.5m4.5 0h.5m4.5 0h.5m4.5 0h.5M9 15h8"/></svg> Controls</button></div><button id="skip"><span>02 ↗</span> Play Independent Review</button></main>
-<footer><div class="info"><i></i>SYSTEM ONLINE<span>DEMO V.0.2</span></div><div class="level"><div>CHAMBER 01<strong>Voluntary Compliance</strong></div></div></footer></div>
+<button id="help"><svg viewBox="0 0 26 22"><rect x="1" y="3" width="24" height="16" rx="2"/><path d="M5 7h.5m4.5 0h.5m4.5 0h.5m4.5 0h.5M5 11h.5m4.5 0h.5m4.5 0h.5m4.5 0h.5M9 15h8"/></svg> Controls</button></div><button id="skip"><span>01–10 ↗</span> Chamber select</button></main>
+<footer><div class="info"><i></i>SYSTEM ONLINE<span>10 CHAMBERS</span></div><div class="level"><div>CHAMBER 01<strong>Voluntary Compliance</strong></div></div></footer></div>
 <div id="modal" class="fill" hidden><div class="card" id="card"></div></div>
 <script>SCRIPT_HERE</script>
 <!-- LICENSES -->

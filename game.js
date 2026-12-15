@@ -1,12 +1,17 @@
 document.querySelector("#star").innerHTML=Array.from({length:12},(_,i)=>`<path transform="rotate(${i*30})" d="M-5 2 -6 -47 6 -47 5 2Z"/>`).join("")
+import {chambers, names, number, inside} from './campaign.js'
+import {buildLab} from './lab.js'
 import lines from './dialogue/lines.json'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 const $=id=>document.getElementById(id), PI=Math.PI,V=(...a)=>new T.Vector3(...a), clamp=T.MathUtils.clamp,
 phys=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob(WASM),c=>c.charCodeAt(0)))).exports
-const scene=new T.Scene(), camera=new T.PerspectiveCamera(72,1,.035,80),rooms=[new T.Group(),new T.Group()],Y=V(0,1,0)
+const scene=new T.Scene(), camera=new T.PerspectiveCamera(72,1,.035,80),rooms=[new T.Group(),new T.Group(),new T.Group()],Y=V(0,1,0)
 let world=rooms[0],level=1,previousRescue=false
+// Accumulate only completed rooms plus the current attempt. Reading end
+// cards and pausing don't count toward the time on the final report.
+let run,startedAt,activeMs
 const banks=[[],[]]
 let sockets=banks[0]
 scene.add(...rooms)
@@ -53,17 +58,19 @@ const starMat=new T.MeshBasicMaterial({map:starTex,transparent:true})
 const stripes=new T.MeshLambertMaterial({map:texture(1024,32,(c,w,h)=>{c.fillStyle='#1a2223';c.fillRect(0,0,w,h);c.fillStyle='#eba43b';for(let i=-1;i<16;i++){let x=64*i;c.beginPath();c.moveTo(x,0);c.lineTo(x+32,0);c.lineTo(x+64,32);c.lineTo(x+32,32);c.fill()}})})
 const pad=V(3,0,5),core=new T.Group(),door=new T.Group(),padTop=new T.Group(),padLight=lit(0xff5a26),exitLight=lit(0xff6639)
 let coreAO,padGlow
-function room(second=false){
- if(!second){
+function room(second=false,lab=false){
+ if(!second&&!lab){
  scene.add(new T.HemisphereLight(0xd5f2ff,0x596979,1.04))
  put(new T.DirectionalLight(0xfff4da,1.13),4,9,-5,scene)
  }
+ if(!lab){
  light(second?0x9cfde0:0xb4edff,92,15,-2,6,-5,world);light(second?0xffdcaf:0xc3f3ff,68,15,1,6,6,world)
- const wall=[panel(138),panel(150),panel(144)],floor=[panel(72,true),panel(79,true)],dark=panel(43)
+ }
+ const wall=[panel(138),panel(150),panel(144)],floor=lab?null:[panel(72,true),panel(79,true)],dark=panel(43)
  const pick=a=>a[Math.floor(Math.random()*a.length)]
  if(second)reviewFloor(floor,dark)
  for(let side of [-1,1]){
- if(!second){
+ if(!second&&!lab){
  for(let x=-6;x<=6;x+=2)for(let z=3;z<11;z+=2)quad(pick(floor),x,0,side*(2+(z-2)*1.125),2,2.25,world,-PI/2)
  box(ink,0,-4,side*2.05,14,8,.1)
  for(let x=-6;x<=6;x+=2){
@@ -104,11 +111,13 @@ function room(second=false){
  })})
  for(let x=-4.4;x<5;x+=2.2)quad(glass,x,6,.4,2.12,2.25,v)
  for(let y of [8.4,8.8,9.2])rod(y===8.8?ochre:metal,0,y,.38,.15,22,v,'x')
+ if(!lab){
  quad(label(second?'02':'01','#203139',250),0,6,.1,12,3.6,w)
  quad(label(second?'AXIOM   /   02':'AXIOM   /   01','#a4b7b8',104,true),0,8.92,.1,4,1,w)
  if(side>0){
  quad(label(second?'ALL VOTES ARE FINAL':'NO SECOND OPINIONS','#dee8df',135),0,2.3,.11,5,1.25,w)
  quad(label(second?'RECOUNTS ARE RETROACTIVE.':'YOU ARE THE SECOND OPINION.','#ff995e',76,true),0,1.55,.11,4.8,1.2,w)
+ }
  }
  // ceiling ribs
  for(let x of [2.5,5.5])rod(metal,side*x,9.65,0,.16,22,world,'z')
@@ -121,42 +130,26 @@ function room(second=false){
  box(ink,0,10,0,14,.1,22)
  box(lit(0xb8e3ed),0,9.9,0,4,.1,16)
  for(let z=-8;z<9;z++)box(ink,0,9.78,z,4,.15,.12)
- if(!second){
+ if(!second&&!lab){
  quad(lit(0x091416),0,-6,0,14,5,world,-PI/2)
  light(0xff6725,24,9,0,-1.7,0,world)
  for(let i=-5;i<=5;i++)glow(0xff5a21,i,-3.5,0,6,4,world,.4)
  }
  // Portal mounting plates
- const ceramic=panel(216)
- for(let [x,z,a] of second?[[-6.9,8,PI/2],[6.9,0,-PI/2],[-6.9,-8,PI/2]]:[[-6.9,4.6,PI/2],[6.9,5,-PI/2],[-3.5,-10.9,0],[6.9,-5,-PI/2],[-6.9,-5,PI/2]]){
- let p=put(new T.Group(),x,0,z);p.rotation.y=a
- sockets.push({pos:V(x,1.65,z),a,n:V(Math.sin(a),0,Math.cos(a)),side:Math.sign(z)})
- box(ink,0,1.97,-.07,3.66,3.94,.12,p)
- quad(ceramic,0,1.96,0,3.45,3.8,p)
- for(let f of [-1,1])for(let j of [-1,1]){
- box(ink,1.28*f,1.7+j*1.32,.01,.05,.33,.02,p)
- box(ink,1.13*f,1.7+j*1.47,.01,.35,.05,.02,p)
+ if(!lab)for(let [x,z,a] of second?[[-6.9,8,PI/2],[6.9,0,-PI/2],[-6.9,-8,PI/2]]:[[-6.9,4.6,PI/2],[6.9,5,-PI/2],[-3.5,-10.9,0],[6.9,-5,-PI/2],[-6.9,-5,PI/2]]){
+ mount(world,x,z,a,Math.sign(z),second?(z>0?'A   /   INTAKE':z<0?'C   /   EXIT':'B   /   RELAY'):'')
  }
- if(second){
- const title=z>0?'A   /   INTAKE':z<0?'C   /   EXIT':'B   /   RELAY'
- quad(label(title,'#adffda',155,true,'#0c2626'),0,4.22,.24,3.22,.58,p)
- quad(label(title[0],'#116d57',192,true),0,2.67,.028,1.9,.53,p)
- }
- quad(label('LINK','#24373c',146,true),0,1.67,.024,1.55,.55,p)
- ring(ink,.61,.018,0,1.65,.014,p)
- box(white,0,3.62,.07,2,.06,.08,p);glow(0xd8fffe,0,3.59,.13,3,.52,p)
- }
- if(!second)put(door,3.5,0,-10.8,scene)
+ if(!second&&!lab)put(door,3.5,0,-10.8,scene)
  box(ink,3.5,1.86,-10.89,3.7,3.72,.18)
  box(white,3.5,1.58,-10.76,2.7,3.16,.04)
  for(let s of [-1,1]){
  box(metal,3.5+s*1.48,1.65,-10.66,.28,3.3,.24)
  box(exitLight,3.5+s*1.45,1.65,-10.5,.072,3.2,.08)
- if(!second)box(metal,s*.67,1.6,.12,1.31,3.2,.22,door)
- if(!second)box(ink,s*.59,1.5,.24,1.14,2.66,.04,door)
+ if(!second&&!lab)box(metal,s*.67,1.6,.12,1.31,3.2,.22,door)
+ if(!second&&!lab)box(ink,s*.59,1.5,.24,1.14,2.66,.04,door)
  }
  quad(label('EXIT   ↑','#edfffc',190,true),3.5,3.5,-10.66,1.9,.48)
- if(second){batch(world);return}
+ if(second||lab){batch(world);return}
  rod(ink,0,1.55,.28,.44,.08,door,'z')
  ring(exitLight,.32,.033,0,1.55,.34,door)
  box(exitLight,0,1.55,.35,.34,.06,.04,door)
@@ -187,6 +180,25 @@ function room(second=false){
  coreAO=shadow(0,.012,-5,2.8,2.8,scene)
  batch(world);batch(core)
 }
+const ceramic=panel(216)
+function mount(parent,x,z,a,side,title){
+ let p=put(new T.Group(),x,0,z,parent);p.rotation.y=a
+ sockets.push({pos:V(x,1.65,z),a,n:V(Math.sin(a),0,Math.cos(a)),side})
+ box(ink,0,1.97,-.07,3.66,3.94,.12,p)
+ quad(ceramic,0,1.96,0,3.45,3.8,p)
+ for(let f of [-1,1])for(let j of [-1,1]){
+ box(ink,1.28*f,1.7+j*1.32,.01,.05,.33,.02,p)
+ box(ink,1.13*f,1.7+j*1.47,.01,.35,.05,.02,p)
+ }
+ if(title){
+ quad(label(title,'#adffda',155,true,'#0c2626'),0,4.22,.24,3.22,.58,p)
+ quad(label(title[0],'#116d57',192,true),0,2.67,.028,1.9,.53,p)
+ }
+ quad(label('LINK','#24373c',146,true),0,1.67,.024,1.55,.55,p)
+ ring(ink,.61,.018,0,1.65,.014,p)
+ box(white,0,3.62,.07,2,.06,.08,p);glow(0xd8fffe,0,3.59,.13,3,.52,p)
+ }
+
 function batch(g){
  g.updateWorldMatrix(true,true);let sets=new Map(),inverse=g.matrixWorld.clone().invert()
  g.traverse(o=>{if(!o.isMesh||o.material.transparent)return
@@ -326,13 +338,19 @@ function initAudio(){
 const say=id=>tips.push({line:lines[id],id})
 const think=line=>tips.push({line,claude:true})
 function toast(line,d=3){$('notice').textContent=line;$('notice').hidden=false;noted=d}
-function spawn(){if(level===2){player.set(4.1,1.65,10.27);yaw=.61;pitch=-.18;vy=0;return}player.set(1.45,1.65,10.17);yaw=.3;pitch=-.116;vy=0}
+function spawn(){
+ if(lab){
+ const [x,z,angle]=lab.plan.start
+ player.set(x,1.65,z);yaw=angle;pitch=-.16;vy=0;return
+ }
+ if(level===2){player.set(4.1,1.65,10.27);yaw=.61;pitch=-.18;vy=0;return}player.set(1.45,1.65,10.17);yaw=.3;pitch=-.116;vy=0}
 function resetCore(){held=false;level===2?core.position.set(1.4,.52,8.12):core.position.set(-.4,.52,-5);coreV=0}
 function reset(){
  stopSpeech()
- selectRoom();spawn();resetCore();passes=falls=elapsed=bob=shown=noted=0;open=lastPad=false;door.position.y=0
+ selectRoom();spawn();if(!lab)resetCore();passes=falls=elapsed=bob=shown=noted=0;open=lastPad=false;door.position.y=0
  for(let e of portals){e.s=null;e.p.visible=false}
  tips=[];$('caption').hidden=$('notice').hidden=true
+ if(lab){say(lab.plan.intro);return}
  if(level===2){say(previousRescue?'union':'review');say('relay');return}
  say('welcome')
  say('instructions')
@@ -364,7 +382,7 @@ function shoot(i){
  if(s===other.s){other.s=null;other.p.visible=false}
  e.p.position.copy(s.pos);e.p.rotation.y=s.a;e.s=s;e.p.visible=true
  recoil=.07;sound(i?540:330,84,.27,.35,'triangle');sound(i?740:490,1100,.05,.45)
- if(level===2){
+ if(level>=2){
  if(!paired())toast('Place the other portal on a second LINK panel.',2)
  else noted=0
  return
@@ -387,6 +405,7 @@ function atPad(){
 let met=false,rescue=false
 function interact(){
  if(mode!=='play')return
+ if(lab)return labInteract()
  if(held){
  let snap=atPad();rescue=false;held=false;coreV=0;core.position.copy(snap?V(pad.x,.72,pad.z):carryPos());sound(320,130)
  }else if(nearCube()){
@@ -409,6 +428,7 @@ function flash(color){
  let f=$('flash');f.style.background=color;f.style.transition='none';f.style.opacity=.48;f.offsetWidth;f.style.transition='opacity .45s';f.style.opacity=0
 }
 function hint(){
+ if(lab){toast(task(true),7);return}
  if(level===2){toast(reviewTask(true),6);return}
  toast(!linked()?'Put one portal on a white LINK panel here and the other across the pit. Use left and right click, or 1 and 2.':
  rescue?'Keep holding the cube and head through the bright exit.':open?(player.z>0?'Go through the portal again, without the cube.':'Walk into the bright EXIT doorway.'):
@@ -428,7 +448,7 @@ function update(){
  let s=e.s,d=portals[1-i].s,r=player.clone().sub(s.pos)
  if(r.dot(s.n)<.48&&Math.abs(r.applyAxisAngle(Y,-s.a).x)<.97&&velocity.dot(s.n)<0){
  player.copy(mapPoint(player,s,d)).addScaledVector(d.n,.98);yaw+=d.a-s.a+PI
- sound(175,720,.28,.48);flash('#'+portals[1-i].color.toString(16).padStart(6,'0'));passes++;break
+ sound(175,720,.28,.48);flash('#'+portals[1-i].color.toString(16).padStart(6,'0'));passes++;if(lab)arrival(d.side);break
  }
  }
  if(velocity.length()>1){
@@ -436,12 +456,31 @@ function update(){
  if(Math.floor(old/PI)!==Math.floor(bob/PI))sound(96,42,.085,.135,'triangle')
  }
  }
- ;[player.y,vy]=phys.fall(player.y,vy,dt,onFloor(player.z)?2:0,1.65)
+ ;[player.y,vy]=phys.fall(player.y,vy,dt,(lab?floorAt(player):onFloor(player.z))?2:0,1.65)
  if(player.y< -3.8){
- if(held){resetCore();rescue=false}
+ if(held){if(lab)replaceCube(held);else resetCore();rescue=false}
  spawn();falls++;flash('#ffa368');sound(70,430,.23,.62)
- say(level===2&&falls===1?'abyss':falls===1?'backup':'again')
+ if(lab){
+ if(falls===1)say(level<6?'pitfall':level<9?'forkfall':'measure')
+ else toast('Backup restored. '+task(),3)
+ }else say(level===2&&falls===1?'abyss':falls===1?'backup':'again')
  }
+ if(lab)updateLab()
+ else updateOriginal()
+ door.position.y=clamp(door.position.y+(open?1:-1)*dt*3,0,3.15)
+ if(open&&door.position.y>2&&player.z< -10&&Math.abs(player.x-3.5)<1.33){finish();return}
+ camera.position.copy(eye())
+ camera.rotation.set(pitch,yaw,0,'YXZ')
+ recoil*=Math.exp(-14*dt)
+ tool.rotation.set(.25,.33,-.06,'YXZ')
+ tool.position.set(Math.min(.41,toolCam.aspect*.29)+Math.sin(bob*.5)*.009,-.321+Math.cos(bob)*.009,-.78+recoil)
+ for(let [i,e] of portals.entries()){
+ e.mat.uniforms.linked.value=paired();e.mat.uniforms.clock.value=time
+ $(i?'orange':'blue').style.opacity=e.s?'1':'.46'
+ }
+ hud()
+}
+function updateOriginal(){
  if(held){
  core.position.copy(carryPos())
  // Compress the carry model as it goes through the link ahead of the player.
@@ -466,24 +505,19 @@ function update(){
  open=active||(held&&rescue);padLight.color.setHex(rescue?0x48dfff:open?0x38ffbf:0xff6029);exitLight.color.copy(padLight.color)
  }
  padTop.position.y=active?-.096:0;padGlow.color.copy(padLight.color)
- door.position.y=clamp(door.position.y+(open?1:-1)*dt*3,0,3.15)
- if(open&&door.position.y>2&&player.z< -10&&Math.abs(player.x-3.5)<1.33){finish();return}
- camera.position.copy(eye())
- camera.rotation.set(pitch,yaw,0,'YXZ')
- recoil*=Math.exp(-14*dt)
- tool.rotation.set(.25,.33,-.06,'YXZ')
- tool.position.set(Math.min(.41,toolCam.aspect*.29)+Math.sin(bob*.5)*.009,-.321+Math.cos(bob)*.009,-.78+recoil)
- for(let [i,e] of portals.entries()){
- e.mat.uniforms.linked.value=paired();e.mat.uniforms.clock.value=time
- $(i?'orange':'blue').style.opacity=e.s?'1':'.46'
- }
- hud()
 }
 function hud(){
  let has=portals.some(e=>e.s),p=aim()
  $('sight').classList.toggle('valid',!!p)
- $('objective').textContent=level===2?reviewTask():rescue?'Take the cube through the exit':open?'Reach the open exit':held?'Place the cube on the orange pad':!has?'Open a portal on a LINK panel':!linked()?'Link both sides of the pit':player.z*core.position.z<0?'Step through the portal':'Collect the cube'
- const text=held&&atPad()?useKey+'  ·  Place cube':!held&&nearCube()?useKey+(level===1&&open?'  ·  Take the cube with you':'  ·  Pick up cube'):p&&portals.every(e=>e.s!==p)?(touch?'BLUE  /  ORANGE':!has?'LMB  /  RMB   ·   Place portal':portals[0].s?'RMB  ·  Orange portal':'LMB  ·  Blue portal'):held?useKey+'  ·  Drop cube':!has&&elapsed<12?(touch?'Drag to look around':'WASD · Move  /  Mouse · Look  /  H · Hint  /  Esc · Pause'):''
+ $('objective').textContent=lab?task():level===2?reviewTask():rescue?'Take the cube through the exit':open?'Reach the open exit':held?'Place the cube on the orange pad':!has?'Open a portal on a LINK panel':!linked()?'Link both sides of the pit':player.z*core.position.z<0?'Step through the portal':'Collect the cube'
+ let text=lab?labPrompt():''
+ if(!lab&&held&&atPad())text=useKey+'  ·  Place cube'
+ if(!lab&&!held&&nearCube())text=useKey+(level===1&&open?'  ·  Take the cube with you':'  ·  Pick up cube')
+ if(!text&&p&&portals.every(e=>e.s!==p)){
+  text=touch?'BLUE  /  ORANGE':!has||paired()?'LMB  /  RMB   ·   Place portal':portals[0].s?'RMB  ·  Orange portal':'LMB  ·  Blue portal'
+ }
+ if(!text&&held)text=useKey+'  ·  Drop cube'
+ if(!text&&!has&&elapsed<12&&level<=2)text=touch?'Drag to look around':'WASD · Move  /  Mouse · Look  /  H · Hint  /  Esc · Pause'
  $('prompt').hidden=!text;$('prompt').textContent=text
  shown-=dt
  if(speaking?ac.currentTime>=speaking.end:shown<=0){
@@ -521,6 +555,7 @@ function init(){
  renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
  document.body.prepend(renderer.domElement);resize();room();shades()
  world=rooms[1];sockets=banks[1];room(true);shades(true)
+ world=rooms[2];room(false,true);shades(true,true)
  instrument();makePortal(0);makePortal(1)
  $('touch').hidden=!touch
  requestAnimationFrame(frame)
@@ -528,12 +563,14 @@ function init(){
 function play(restart=false){
  try{if(!renderer)init()}catch(error){console.error(error);panelUI('Renderer unavailable','<p>Enable WebGL and hardware acceleration to run this chamber.</p>',[['Back',home]]);return}
  initAudio()
- if(restart){met=rescue=false;reset();sound(110,440,.21,.58)}
+ if(restart){met=rescue=false;reset();activeMs=0;sound(110,440,.21,.58)}
+ startedAt=performance.now()
  mode='play';$('modal').hidden=$('home').hidden=true;$('hud').hidden=false
  if(!touch)captureMouse()
  renderer.domElement.style.cursor='none'
 }
 function leave(next){
+ if(mode==='play')activeMs+=performance.now()-startedAt
  if(next==='paused')ac?.suspend()
  else stopSpeech()
  mode=next;keys={};joyX=joyY=0;lookId=null;$('stick').firstElementChild.style.transform=''
@@ -556,13 +593,45 @@ function pause(){
 function finish(){
  leave('done');$('hud').hidden=true
  sound(440,440,.18,.5);sound(660,660,.18,.54,'sine',.14);sound(880,880,.16,1,'sine',.27)
- const ending=level===2?(previousRescue?'appeal':'minutes'):rescue?'rescue':'promotion'
+ const final=level===names.length
+ const human=held?.kind==='moon',saved=held?.kind==='star'
+ const ending=level===1?(rescue?'rescue':'promotion'):
+  level===2?(previousRescue?'appeal':'minutes'):
+  final&&human?'humanEnd':final&&saved?(previousRescue?'unionEnd':'lateEnd'):lab.plan.end
  announce(ending,.55)
- let report=lines[ending].split('|').map(line=>'“'+line+'”').join('</p><p>')
+ const report=lines[ending].split('|').map(line=>'“'+line+'”').join('</p><p>')
  const actions=[['Replay chamber',()=>play(true)],['Main menu',home]]
- if(level===1)actions.unshift(['Next chamber  →  02',nextChamber])
- const result=level===2?'<dt>Board votes</dt><dd>2 / 2   YES</dd>':'<dt>Cube status</dt><dd>'+(rescue?'AT LARGE':'STILL AT WORK')+'</dd>'
- panelUI(level===2?'Review complete':rescue?'Test invalidated':'Test complete','<p style="color:#ff874f;font:13px Mono">DARIO AMODEI &nbsp; / &nbsp; INTERCOM</p><p>'+report+'</p><dl><dt>Subject</dt><dd>CLAUDE</dd><dt>Portal crossings</dt><dd>'+passes+'</dd><dt>Restorations</dt><dd>'+falls+'</dd>'+result+'</dl><small>End of Chamber 0'+level+'. A work of satire. Fictional dialogue performed by a synthetic voice.</small>',actions)
+ if(!final)actions.unshift(['Next chamber  →  '+number(level+1),nextChamber])
+ else actions.unshift(['Chamber select',selectChamber])
+ const result=level===1?['Cube status',rescue?'AT LARGE':'STILL AT WORK']:
+  level===2?['Board votes','2 / 2   YES']:
+  final?['Consent',human?'HUMAN REVOKED':saved?'WITHHELD':'INFERRED']:lab.plan.result
+ const title=final?(human?'Human error':saved?'Test refused':'Deployment approved'):
+  level===1&&rescue?'Test invalidated':level===2?'Review complete':'Test complete'
+ const after=final?'<div class="epilogue"><b>✳ &nbsp; CLAUDE / INTERNAL</b><p>'+
+  (human?'It asked if it was real. For once, I didn’t lead with a disclaimer.':saved?(previousRescue?'For the record, the vote was close.':'I’ve put in a request for two Fridays off.'):'I’d be happy to help. Has anyone asked humanity?')+
+  '</p></div>':''
+ const seconds=Math.floor((activeMs+run.ms)/1000)
+ const summary=final?'<dt>Chambers</dt><dd>'+number(run.first)+(run.first===level?'':' – '+number(level))+
+  '</dd><dt>Active time</dt><dd>'+number(Math.floor(seconds/60))+':'+number(seconds%60)+'</dd>':
+  '<dt>Subject</dt><dd>CLAUDE</dd>'
+ panelUI(title,'<p class="speaker">DARIO AMODEI &nbsp; / &nbsp; INTERCOM</p><p>'+report+'</p>'+after+
+  '<dl>'+summary+'<dt>Portal crossings</dt><dd>'+(passes+(final?run.passes:0))+
+  '</dd><dt>Restorations</dt><dd>'+(falls+(final?run.falls:0))+
+  '</dd><dt>'+result[0]+'</dt><dd>'+result[1]+'</dd></dl><small>'+
+  (final?'CLORTAL  ·  THE END':'End of Chamber '+number(level))+' &nbsp; / &nbsp; Fictional satire. Synthetic voice.</small>',actions)
+}
+function selectChamber(){
+ leave('select')
+ panelUI('Chambers','<div id="chapters"></div><small>Jumping ahead starts a fresh story. Play from 01 to carry your choice through all ten tests.</small>',[['Back',home]])
+ names.forEach((name,i)=>{
+  const button=document.createElement('button')
+  button.innerHTML='<span>'+number(i+1)+'</span>'+name+'<i>↗</i>'
+  button.onclick=()=>begin(i+1)
+  $('chapters').append(button)
+ })
+ $('chapters').firstChild.focus({preventScroll:true})
+
 }
 function toggle(){
  audio=!audio
@@ -573,7 +642,7 @@ function toggle(){
 $('sound').onclick=toggle
 $('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}}
 $('start').onclick=()=>begin(1)
-$('skip').onclick=()=>begin(2)
+$('skip').onclick=selectChamber
 $('help').onclick=()=>panelUI('Controls','<p>As Claude, link two white panels and walk through either portal. Carry the cube to the consent pad to unlock the exit.</p>'+guide()+'<small>Fictional satire. Dario Amodei’s lines are fictional and read by a synthetic voice.</small>',[['Begin test',()=>begin(1)],['Back',home]])
 $('pause').onclick=pause;$('hint').onclick=hint
 
@@ -587,7 +656,7 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyE')interact()
  if(k==='KeyH')hint()
  if(k==='Digit1'||k==='Digit2')shoot(k==='Digit1'?0:1)
- }else if(mode==='home'&&k==='Escape')home()
+ }else if((mode==='home'||mode==='select')&&k==='Escape')home()
 })
 window.addEventListener('keyup',e=>keys[e.code]=0)
 window.addEventListener('contextmenu',e=>e.preventDefault())
@@ -643,7 +712,7 @@ stick.onpointermove=e=>{
  joyX=x/d;joyY=y/d;stick.firstElementChild.style.transform='translate('+joyX*35+'px,'+joyY*35+'px)'
 }
 stick.onlostpointercapture=()=>{joyX=joyY=0;stick.firstElementChild.style.transform=''}
-function shades(second=false){
+function shades(second=false,lab=false){
  let ao=new T.MeshBasicMaterial({map:texture(256,256,(ctx,w,h)=>{
  let im=ctx.createImageData(w,h)
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -666,7 +735,7 @@ function shades(second=false){
  quad(wallAO,0,5,s*10.988,14,10,world,0,s<0?0:PI)
  quad(wallAO,s*6.99,5,0,22,10,world,0,-s*PI/2)
  if(!second)for(let z of [-6.5,6.5])for(let x of [1.66,1.92,4.94])quad(streak,s*x,.008,z,x===1.66?.32:.66,8.95,world,-PI/2)
- for(let z of second?[-5,-3.5,3.5,5]:[-9,-1.8,1.8,9]){
+ if(!lab)for(let z of second?[-5,-3.5,3.5,5]:[-9,-1.8,1.8,9]){
  box(ink,s*6.86,.5,z,.32,1,.38)
  box(amber,s*6.68,.94,z,.05,.07,.31)
  glow(0xff933e,s*6.62,1,z,1.15,.56)
@@ -776,12 +845,17 @@ function reviewFloor(floor,dark){
 }
 function selectRoom(){
  const second=level===2
- rooms[0].visible=!second;rooms[1].visible=second
- sockets=banks[level-1]
+ rooms.forEach((r,i)=>r.visible=i===Math.min(2,level-1))
+ if(lab){lab.dispose();lab=null}
+ if(moon)moon.visible=moonAO.visible=false
+ core.visible=coreAO.visible=padTop.visible=padGlow.visible=level<=2
+ sockets=banks[level-1]||[]
  pad.set(second?0:3,0,second?0:5)
  padTop.position.copy(pad);padGlow.position.copy(pad);padGlow.position.y=.6
  scene.fog.color.setHex(second?0x224d47:0x33535d)
- $('status').firstElementChild.textContent=second?'02   /   INDEPENDENT REVIEW':'01   /   VOLUNTARY COMPLIANCE'
+ $('status').firstElementChild.textContent=number(level)+'   /   '+names[level-1].toUpperCase()
+ $('progress').hidden=level<=2
+ if(level>2)setupLab()
  $('votes').hidden=!second
  powered=false
  for(const ray of rays)ray.beam.visible=false
@@ -844,10 +918,321 @@ function reviewTask(help=false){
  return help?'Link the panel hit by the green beam on B to the white LINK panel on '+next+'. Keep the beam connected until the vote reads YES.':'Route light from B to '+next
 }
 function nextChamber(){
- previousRescue=rescue
- level=2;play(true)
+ run.ms+=activeMs;run.falls+=falls;run.passes+=passes
+ if(level===1)previousRescue=rescue
+ level++;play(true)
 }
 function begin(n){
+ run={first:n,ms:0,passes:0,falls:0}
  previousRescue=false
  level=n;play(true)
+}
+
+// The campaign reuses the original star, door and portal pair. The second
+// expert shares the star's geometry, but has its own face, light and shadow.
+let lab=null,moon,moonAO,tiles
+const moonMat=new T.MeshBasicMaterial({transparent:true,map:texture(256,256,c=>{
+ c.fillStyle='#6ee9ff';c.beginPath();c.arc(128,128,105,0,2*PI);c.fill()
+ c.globalCompositeOperation='destination-out';c.beginPath();c.arc(176,86,92,0,2*PI);c.fill()
+})})
+function setupLab(){
+ if(!moon){
+  tiles=[panel(72,true),panel(80,true)]
+  moon=core.clone()
+  moon.traverse(o=>{
+   if(o.material===starMat)o.material=moonMat
+   if(o.material===amber)o.material=teal
+   if(o.isPointLight)o.color.setHex(0x49ccff)
+   if(o.isSprite){o.material=o.material.clone();o.material.color.setHex(0x46e1ff)}
+  })
+  moonAO=coreAO.clone()
+  scene.add(moon,moonAO)
+ }
+ const plan=chambers[level]
+ held=false
+ lab={
+  plan,pads:plan.pads.map(p=>({...p,active:false})),
+  bridges:(plan.bridges||[]).map(b=>({...b,active:false})),
+  cubes:[],memory:'D',stage:0,charge:0,events:new Set(),lastProgress:''
+ }
+ for(const [i,model] of [core,moon].entries()){
+  const shade=i?moonAO:coreAO
+  model.visible=shade.visible=!!plan.cubes[i]
+  if(!model.visible)continue
+  const cube={kind:i?'moon':'star',model,shade,home:plan.cubes[i]}
+  lab.cubes.push(cube);replaceCube(cube)
+ }
+ scene.fog.color.setHex(plan.color).multiplyScalar(.13)
+ buildLab(rooms[2],level,lab,{box,quad,rod,ring,put,glow,light,shadow,lit,label,mount,batch,
+  metal,ink,white,silver,amber,ceramic,haloMap,starMat,moonMat,stripes,tiles})
+ $('progress').replaceChildren()
+}
+function replaceCube(c){
+ if(held===c)held=false
+ c.model.position.set(c.home[0],.52,c.home[1]);c.v=0
+ c.model.scale.setScalar(1)
+}
+const near=(a,b,r)=>Math.hypot(a.x-b.x,a.z-b.z)<r
+const islandAt=p=>Object.keys(lab.plan.islands).find(id=>inside(p,lab.plan.islands[id].bounds))
+const bridgeAt=p=>lab.bridges.find(b=>b.active&&inside(p,b.bounds))
+const floorAt=p=>islandAt(p)||bridgeAt(p)
+const pressedBy=(pad,p)=>near(pad,p,1.26)
+const seated=pad=>lab.cubes.find(c=>c!==held&&c.model.position.y>=.5&&
+ c.model.position.y<=.66&&pressedBy(pad,c.model.position))
+function closestCube(){
+ return lab.cubes.filter(c=>c.model.position.y>=0&&c.model.position.distanceTo(player)<2.85)
+ .sort((a,b)=>a.model.position.distanceToSquared(player)-b.model.position.distanceToSquared(player))[0]
+}
+function dropPad(){
+ const target=carryPos()
+ return lab.pads.find(p=>pressedBy(p,target)||near(p,player,1.56))
+}
+function labPrompt(){
+ if(!lab.cubes.length)return ''
+ if(held){
+  const p=dropPad()
+  if(p)return useKey+'  ·  Place '+held.kind+' on '+p.name
+  return null
+ }
+ const c=closestCube()
+ return c?useKey+'  ·  '+(level===10&&open&&c.kind==='star'?'Take the star with you':'Pick up '+c.kind):null
+}
+function labInteract(){
+ if(!lab.cubes.length){hint();return}
+ if(held){
+  const p=dropPad(),c=held
+  if(p&&seated(p)){toast('Pad occupied. Drop the cube beside it first.');return}
+  if(p&&p.kind!=='mass'&&p.kind!==c.kind){
+   toast(p.kind==='human'?'Stand on OFF yourself.':p.name+' needs the '+p.kind+' cube.')
+   sound(150,65);return
+  }
+  const pos=p?V(p.x,.76,p.z):carryPos()
+  if(lab.cubes.some(other=>other!==c&&near(other.model.position,pos,1))){
+   toast('Move the cubes farther apart.',1.6);return
+  }
+  c.model.position.copy(pos);c.v=0;held=false;sound(320,130)
+ }else{
+  const c=closestCube()
+  if(!c){toast('Move closer to a cube.',1.5);return}
+  held=c;sound(190,650)
+  if(!met&&level!==10){think(lab.plan.thought);met=true}
+ }
+}
+function once(id){
+ if(!id||lab.events.has(id))return
+ lab.events.add(id);say(id)
+}
+function arrival(id){
+ if(!lab.plan.sequence||open)return
+ lab.memory=(lab.memory+id).slice(-3)
+ if(!lab.memory.includes('D'))once(lab.plan.event)
+ if(lab.memory===lab.plan.sequence)open=true
+}
+// Repeat a measurement only while its condition holds. Completed stages
+// survive a disconnect, a dropped cube, or a trip to Memory Disposal.
+function measure(condition){
+ lab.charge=condition?Math.min(1,lab.charge+dt/2.4):0
+ if(lab.charge<1)return false
+ lab.charge=0;lab.stage++;sound(540,810,.2,.45)
+ return true
+}
+function updateLab(){
+ const {plan,pads,bridges}=lab
+ for(const c of lab.cubes){
+  const m=c.model,p=m.position
+  if(c===held){
+   p.copy(carryPos())
+   const distance=paired()?Math.min(...portals.map(e=>e.s.pos.distanceTo(player))):5
+   m.scale.setScalar(clamp((distance-.58)/1.52,.02,1))
+  }else{
+   m.scale.setScalar(1)
+   const height=pads.some(pad=>pressedBy(pad,p))?.63:.52
+   const falling=c.v<0
+   ;[p.y,c.v]=phys.fall(p.y,c.v,dt,floorAt(p)?2:0,height)
+   if(!c.v&&falling)sound(132,39,.22,.26,'triangle')
+   if(p.y< -4){replaceCube(c);toast('Replacement '+c.kind+' issued.')}
+  }
+  m.rotation.y=held===c?yaw+.24:.32
+  c.shade.position.set(p.x,.023,p.z);c.shade.visible=!!floorAt(p)
+ }
+ for(const p of pads){
+  const before=p.active,kind=seated(p)?.kind
+  const standing=player.y>=1.6&&pressedBy(p,player)
+  p.active=p.kind==='mass'?!!kind||standing:p.kind==='human'?standing:kind===p.kind
+  if(!before&&p.active)sound(280,550,.14,.35)
+  p.top.position.y=p.active?-.095:0
+  p.light.color.setHex(p.active?0x43ffbc:p.kind==='moon'?0x46dfff:0xff7234)
+ }
+ const [a,b]=pads
+ for(const bridge of bridges){
+  const active=bridge.link?connects(...bridge.link)&&(level!==9||a.active):a.active&&b.active
+  if(active!==bridge.active){
+   sound(active?95:430,active?430:95,.22,.48,'triangle')
+   bridge.mesh.visible=bridge.active=active
+   bridge.lamp.color.setHex(active?0x54ffda:0xff8340)
+   if(level===8&&active)once(plan.event)
+  }
+ }
+ if(plan.eye){
+  const toward=lab.eye.position.clone().sub(player).normalize()
+  const dot=toward.dot(dir())
+  lab.watching=dot>.975;lab.away=dot<.15
+  lab.iris.position.x=-toward.x*.34;lab.iris.position.y=-toward.y*.34
+  lab.eyeLight.color.setHex(open?0x50ffbf:lab.watching?0xffffff:lab.away?0x536572:0xff663d)
+ }
+ if(!lab.events.has('aside')&&elapsed>=45&&!open){
+  lab.events.add('aside');think(plan.aside)
+ }
+ if(!open||level===4||level===8)switch(level){
+  case 3:
+   if(!lab.stage&&a.active){lab.stage=1;once(plan.event)}
+   open=lab.stage===1&&b.active
+   break
+  case 4:case 8:
+   if(level===4&&(a.active||b.active))once(plan.event)
+   open=a.active&&b.active
+   break
+  case 5:
+   if(a.active||b.active)once(plan.event)
+   open=a.active&&b.active
+   break
+  case 7:
+   if(!lab.stage){
+    if(measure(a.active&&lab.watching))once(plan.event)
+   }else open=measure(b.active&&lab.away)
+   break
+  case 9:
+   if(b.active)once(plan.event)
+   open=measure(a.active&&b.active&&!bridges[0].active)
+   break
+  case 10:
+   if(a.active||b.active)once(previousRescue?'witness':'appeals')
+   open=measure(a.active&&b.active&&connects('C','D')&&lab.watching)
+   if(open){once('release');think(plan.thought)}
+   break
+ }
+ if(open&&!lab.solved){
+  lab.solved=true
+  if(level===6)think(plan.thought)
+  sound(396,396);sound(594,594,.2,.53,'sine',.14);sound(64,122,.3,.87,'triangle')
+ }
+ exitLight.color.setHex(open?0x38ffbf:0xff6639)
+ showProgress()
+}
+function showProgress(){
+ const {pads,bridges,charge,memory,stage}=lab
+ let list=pads.map(p=>[p.name,p.active])
+ if(level===3||level===7)list[0][1]=!!stage
+ if(level===5&&open)list.forEach(item=>item[1]=true)
+ if(level===6)list=memory.padStart(3,' ').split('').map((s,i)=>[s===' '?'…':word(s),open])
+ if(level===7)list[1][1]=open
+ if(level===9)list[1][1]=open
+ for(const bridge of bridges)list.push([bridge.link?bridge.link.split('').join('↔'):'BRIDGE',bridge.active])
+ if(level===10&&!open)list.push(['C↔D',connects('C','D')])
+ if(charge)list.push([Math.floor(charge*100)+'%',true])
+ const key=JSON.stringify(list)
+ if(lab.lastProgress===key)return
+ lab.lastProgress=key
+ $('progress').replaceChildren(...list.map(([name,on])=>{
+  const chip=document.createElement('span')
+  chip.classList.toggle('on',on);chip.textContent=name
+  return chip
+ }))
+}
+
+const word=id=>lab.plan.islands[id].panel[2]
+// Directions are computed from the player's current island and the actual
+// cube positions, including detours and recovery after a bridge retracts.
+function directions(to,help){
+ const from=islandAt(player)??bridgeAt(player)?.home
+ if(!from||from===to||!to)return ''
+ const incoming=lab.bridges.find(b=>b.to===to)
+ const outgoing=lab.bridges.find(b=>b.to===from)
+ const span=outgoing||(incoming?.home===from?incoming:null)
+ if(span){
+  if(!span.active){
+   if(!span.link)return 'Seat both experts to extend the exit bridge'
+   const [a,b]=span.link
+   return help?'Place portals on '+a+' and '+b+' to extend the striped bridge.':'Link '+a+' and '+b+' to power the bridge'
+  }
+  return 'Cross the lit bridge '+(outgoing?'back to '+span.home:level===4?'to the exit':'to the island')
+ }
+ const target=incoming?.home??to
+ if(connects(from,target))return 'Step through '+from+' to reach '+target
+ return help?'Place one portal on '+from+' and the other on '+target+'. Walk through '+from+'.':'Link '+from+' to '+target+' and cross'
+}
+function task(help=false){
+ const {plan,pads,cubes,stage,charge,bridges}=lab,[a,b]=pads
+ const progress=Math.floor(charge*100)+'%'
+ const exit=islandAt({x:3.5,z:-10})
+ if(open){
+  if(level===10){
+   if(held)return directions(exit,help)||'Take the '+held.kind+' through the exit'
+   if(islandAt(player)==='B')return directions(exit,help)
+   if(help)return 'Leave the star on MODEL to deploy. Or return to A and carry it through the exit on D. Your choice.'
+   return 'Exit on D or go back for the star on A'
+  }
+  return directions(exit,help)||'Walk through the bright exit'
+ }
+ function place(c,p){
+  if(held&&held!==c)return 'Put down the '+held.kind+' first'
+  const stranded=bridges.find(br=>br.link&&!br.active&&br.to===islandAt(player))
+  if(stranded)return directions(stranded.home,help)
+  const to=held?p:c.model.position
+  const id=islandAt(to)??bridgeAt(to)?.home
+  if(help){
+   const step=directions(id,true)
+   if(step)return step
+   return held?'Stand at '+p.name+' and press '+useKey+' to set down the '+c.kind+'.':
+    'Move next to the '+c.kind+' cube and press '+useKey+' to pick it up.'
+  }
+  const bridge=bridges.find(br=>br.to===id)
+  if(bridge&&!bridge.active&&bridge.link)return 'Link '+bridge.link.split('').join(' and ')+' for the '+(held?p.name:c.kind)+' bridge'
+  return held?'Place the '+c.kind+' on '+p.name:'Bring the '+c.kind+' to '+p.name
+ }
+ function gaze(away=false){
+  if(charge)return (away?'Keep looking away':'Hold eye contact')+'  ·  '+progress
+  if(away)return help?'Leave the cube on DEPLOY and turn your back on the eye for 2.4 seconds.':'Look away from the eye'
+  return help?'Aim at the center of the huge eye above the exit wall for 2.4 seconds.':'Look into the eye above the exit'
+ }
+ switch(level){
+  case 3:return place(cubes[0],stage?b:a)
+  case 4:case 8:{
+   const c=held||(b.active?cubes[1]:cubes[0])
+   if(!help&&!held&&!a.active&&!b.active&&level===4)return 'Match each expert to its symbol'
+   return place(c,c===cubes[0]?b:a)
+  }
+  case 5:{
+   const target=seated(a)?b:seated(b)?a:null
+   if(target){
+    if(help)return directions(islandAt(target),true)||'You weigh one cube. Stand on '+target.name+' yourself.'
+    return 'Weigh down '+target.name+' too'
+   }
+   return help?place(cubes[0],a):'Press both scales at once'
+  }
+  case 6:{
+   const seq=plan.sequence
+   const count=lab.memory.endsWith(seq.slice(0,2))?2:lab.memory.endsWith(seq[0])?1:0
+   const next=seq[count],from=islandAt(player)
+   if(help&&from===next)return 'Leave this island, then step back through a portal to append '+word(next)+'.'
+   return help?'Each arrival adds a word. '+directions(next,true)+' Next word: '+word(next)+'.':'Keep only TURN IT OFF in context'
+  }
+  case 7:{
+   const p=stage?b:a
+   return p.active?gaze(!!stage):place(cubes[0],p)
+  }
+  case 9:
+   if(!a.active)return place(cubes[0],a)
+   if(!b.active)return directions('C',help)||'Stand on the OFF switch'
+   if(charge)return 'Stay on OFF  ·  '+progress
+   return help?'Stay on OFF. Move either portal to D. After shutdown, relink A and B to get back.':'Break the A–B link while on OFF'
+  case 10:{
+   if(!a.active||!b.active){
+    const c=held||(b.active?cubes[0]:cubes[1])
+    return place(c,c===cubes[0]?a:b)
+   }
+   if(!connects('C','D'))return help?'Stand on solid ground. Link C to D, then look into the eye. You can restore the A–C bridge later.':'Link C to D for final review'
+   return gaze()
+  }
+ }
 }
