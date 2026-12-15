@@ -1,5 +1,7 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Claude — Alignment Testing</title>
+<!-- LINK_PREVIEW -->
 <style>
 @font-face{font-family:Display;src:url(data:font/woff2;base64,BARLOW)}
 @font-face{font-family:Mono;src:url(data:font/woff2;base64,PLEX)}
@@ -162,6 +164,7 @@ small{display:block;color:#a2b1b2;font:11px/1.45 Mono;margin:1.3vh 0}
  #credits button{min-height:40px;letter-spacing:.03em}
 }
 </style>
+</head><body>
 <div id="hud" class="fill" hidden>
 <div id="status"><b>01 &nbsp; / &nbsp; VOLUNTARY COMPLIANCE</b><div id="objective"></div><div id="progress" hidden></div><div id="votes" hidden><span id="voteA"></span><span id="voteC"></span></div></div>
 <div class="row" id="tools"><button class="icon" id="hint" aria-label="Hint">?</button><button class="icon" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14m8-14v14"/></svg></button></div>
@@ -191,4 +194,4 @@ small{display:block;color:#a2b1b2;font:11px/1.45 Mono;margin:1.3vh 0}
 </section>
 <script>SCRIPT_HERE</script>
 <!-- LICENSES -->
-</html>
+</body></html>
