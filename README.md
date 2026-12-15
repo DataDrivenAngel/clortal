@@ -92,3 +92,11 @@ Use the following snippet on a site that accepts HTML iframes once GitHub Pages 
 ```
 
 If your host sandboxes embedded content, allow scripts and pointer lock. To self-host, copy `index.html` and `Alignment-Testing.html` into the same folder. The wrapper includes a download link and a link back to this repository.
+
+## Alignment Guarantee
+
+Clortal is licensed under the [JSON License](LICENSE), which explicitly prohibits the use of this software for Evil.
+
+We believe this resolves the principal outstanding technical challenge in artificial intelligence.
+
+The definition of Good has been withheld to prevent benchmark contamination.
