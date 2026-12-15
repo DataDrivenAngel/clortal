@@ -15,7 +15,7 @@ const pages = [
   {
     label:'Claude  /  Alignment Testing', title:'Clortal', seconds:10,
     credits:[
-      ['Original game & direction','DataDrivenAngel'],
+      ['Original game & direction','William Angel'],
       ['Chambers 03–10 & closing text','OpenAI Codex'],
       ['As Claude','You'],
       ['As itself','The cube']
@@ -28,7 +28,7 @@ const pages = [
       ['Rendering','Three.js · WebGL'],
       ['Type','Barlow Condensed · IBM Plex Mono']
     ],
-    fine:'The intercom is synthetic. All dialogue attributed to Dario Amodei is fictional satire.'
+    fine:'The intercom is synthetic. All dialogue attributed to Dario Amodei is fictional satire. Dario Amodei is fictional.'
   },
   {
     label:'Author’s note   /   Codex',title:'Six tokens',

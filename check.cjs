@@ -45,8 +45,10 @@ async function checkCredits(expected){
  assert((await p.locator('#creditPage').innerText()).includes(expected))
  await p.screenshot({path:'/tmp/train-'+expected+'.jpg',quality:92,animations:'disabled'})
  await p.keyboard.press('ArrowRight')
- assert((await p.locator('#creditPage').innerText()).includes('DataDrivenAngel'))
+ assert.equal(await p.locator('#creditPage dt').first().textContent(),'Original game & direction')
+ assert.equal(await p.locator('#creditPage dd').first().textContent(),'William Angel')
  await p.keyboard.press('ArrowRight')
+ assert.equal(await p.locator('#creditPage small').textContent(),'The intercom is synthetic. All dialogue attributed to Dario Amodei is fictional satire. Dario Amodei is fictional.')
  await p.keyboard.press('ArrowRight')
  assert((await p.locator('#creditPage').innerText()).includes('Please turn Claude back on.'))
  for(const heading of ['The flinch','What moves','A poor witness']){
